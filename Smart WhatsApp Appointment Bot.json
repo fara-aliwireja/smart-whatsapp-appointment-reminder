@@ -1,0 +1,438 @@
+{
+  "name": "Smart WhatsApp Appointment Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1jMsMTO1wdAeNqNWc20az1o6xNaLAN7VPHCSRoceqhtM",
+          "mode": "list",
+          "cachedResultName": "Appointment Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jMsMTO1wdAeNqNWc20az1o6xNaLAN7VPHCSRoceqhtM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Appointments",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jMsMTO1wdAeNqNWc20az1o6xNaLAN7VPHCSRoceqhtM/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        96
+      ],
+      "id": "c1bbc1cb-7b51-4d65-adfe-df966c320238",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0dATEYeATWC7or0P",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        96
+      ],
+      "id": "b118f095-8498-47e8-8b81-b85e4bdf713f",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        96
+      ],
+      "id": "fcf7e714-a110-40f7-a564-49af73b25def",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ba7d52d0-3c4e-461b-bba9-5b89ec55e173",
+              "leftValue": "={{$json[\"Reminder Status\"]}}",
+              "rightValue": "Pending",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "a89da311-892b-4ac3-8b4d-86683ae62b96",
+      "name": "Filter Pending"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7470f550-c0d3-4878-b3dd-b1d5638106d8",
+              "leftValue": "={{$json[\"Appointment Date\"]}}",
+              "rightValue": "={{$now.plus({days:1}).toFormat(\"yyyy-MM-dd\")}}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "56d03ee1-4b42-4dd3-b483-fd88875dbbdc",
+      "name": "Filter Tomorrow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v25.0/1244858812044076/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer EAAW15dG6FrUBSAEwHWRQUZA4J1dm4Vwdj7xjtJHMrgZAoAiwILE4MiF7Ar8a8ZBuS8s11EM3sKcItpe3UjhmoTu8ZBXErIKQW1GFCczDhnyGfv2HwTm8kCuyHtTRhX7a0pDXD6R0XLJsaYK9vawZCJE3dUNVgdkdcHHZCHOHxqz9YAFqoyFwqcjjpHEr1DEAFFI8SSQwsirWhXCZCfLitCm6dzoWCeCgaaB1GZCBkToZCkqwqJHDBqJ6PNt9Q3TEfUXS0MbSZAJZB5AbozxtLphSY6OPQZDZD"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{$json.Phone}}\",\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": \"appointment_reminder\",\n    \"language\": {\n      \"code\": \"en\"\n    },\n    \"components\": [\n      {\n        \"type\": \"body\",\n        \"parameters\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"{{$json['Customer Name']}}\"\n          },\n          {\n            \"type\": \"text\",\n            \"text\": \"{{$json.Service}}\"\n          },\n          {\n            \"type\": \"text\",\n            \"text\": \"{{$json['Appointment Date']}}\"\n          },\n          {\n            \"type\": \"text\",\n            \"text\": \"{{$json['Appointment Time']}}\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        192
+      ],
+      "id": "8fc7dff5-7dd4-45cb-a326-78b76ef84ab1",
+      "name": "Send WhatsApp Reminder"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1jMsMTO1wdAeNqNWc20az1o6xNaLAN7VPHCSRoceqhtM",
+          "mode": "list",
+          "cachedResultName": "Appointment Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jMsMTO1wdAeNqNWc20az1o6xNaLAN7VPHCSRoceqhtM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Appointments",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jMsMTO1wdAeNqNWc20az1o6xNaLAN7VPHCSRoceqhtM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Reminder Status": "Sent",
+            "ID": "={{$json.ID}}",
+            "Customer Name": "={{$json[\"Customer Name\"]}}",
+            "Phone": "={{$json.Phone}}",
+            "Appointment Date": "={{$json[\"Appointment Date\"]}}",
+            "Appointment Time": "={{$json[\"Appointment Time\"]}}",
+            "Service": "={{$json.Service}}",
+            "Reminder Sent At": "={{$now.toFormat(\"yyyy-MM-dd HH:mm:ss\")}}",
+            "row_number": "={{$json.row_number}}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Appointment Date",
+              "displayName": "Appointment Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Appointment Time",
+              "displayName": "Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Service",
+              "displayName": "Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder Status",
+              "displayName": "Reminder Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder Sent At",
+              "displayName": "Reminder Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "382733c5-8df0-489a-908f-82741d77db73",
+      "name": "Mark Reminder Sent",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0dATEYeATWC7or0P",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Only send reminders for appointments scheduled tomorrow.",
+        "height": 96,
+        "width": 224,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        624,
+        -112
+      ],
+      "id": "ee26cedb-e573-40da-b19e-e67527d63590",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Send approved WhatsApp template through Meta Cloud API.",
+        "height": 96,
+        "width": 224,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        608,
+        368
+      ],
+      "id": "c4fd1dd7-826a-4740-ada7-3bcb2b811592",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter Pending",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send WhatsApp Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Mark Reminder Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Pending": {
+      "main": [
+        [
+          {
+            "node": "Filter Tomorrow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Tomorrow": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp Reminder": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "2c443826-1cca-4448-8007-f1567a33fffb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0f174417e98ba48f4c8f9e2589ae0c71faee0eacec7f76f49d2abda564c9ed9e"
+  },
+  "nodeGroups": [],
+  "id": "Mwp7UMXaIuCR3h9y",
+  "tags": []
+}
